@@ -1,5 +1,11 @@
 # Video Knowledge Collector 项目记忆
 
+## 2026-12-16 YouTube 识别链接报「媒体工具执行失败」修复
+
+- 桌面端识别 `https://www.youtube.com/watch?v=V9fD-CzXNsU&t=30s` 失败，界面仅显示「媒体工具执行失败」。隔离副本复现探测确认：YouTube Cookies 有效（当天更新、8 个主要登录 Cookie 均未过期），但锁定的 `yt-dlp==2026.7.4` 超过 90 天，解析当前 YouTube 播放器脚本 `base.js` 时 EJS `n` 挑战求解器在 `deno`/`node` 下均报 `TypeError: a.addOnDisposeCallback is not a function`，最终返回 `ERROR: [youtube] V9fD-CzXNsU: The page needs to be reloaded.`；`_raise_for_failure` 未匹配该错误而落入通用兜底异常。
+- 在 `thirdparty/hermes-agent/pyproject.toml` 将 `yt-dlp` 升级至 `2026.12.12` 并同步 `uv.lock` 与虚拟环境（保留 `dev`、`feishu`、`edge-tts` 依赖）；同时在 `media_adapters/tools.py` 的 `_raise_for_failure` 中为 `"the page needs to be reloaded"` 增加明确中文提示与单元测试。
+- 使用原链接与 Cookies 隔离副本实测 `yt-dlp 2026.12.12` 探测成功（退出码 0，时长 2326 秒，41 种格式）；`media_adapters` 85 项定向测试（含 B 站 override 插件和代理选择 helper）及 VKC 全量后端测试、Ruff lint/format 均通过。`yt-dlp` 子进程立即生效，新错误文案需重启 Hermes Desktop/后端及 Worker 后加载。
+
 ## 2026-10-25 飞书长结论与摘要回退修复
 
 - 《AI 写得比你读得快，code review 要怎么做？》的 13 分块结果保存为 1995 字符 summary。模型合并曾生成 468 字符摘要，但引用未覆盖所有分块，整体回退为分段笔记；通知摘要两次输出 689/663 字符，超过 600 上限，最终为空。旧通知策略随后把完整 summary 同时发到阅读和分享副本。
